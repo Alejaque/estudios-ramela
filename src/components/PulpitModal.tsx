@@ -33,6 +33,9 @@ import { buildPulpitSummary, highlightKeyIdeas } from '../utils/pulpitSummary';
 import { useModalBackButton } from '../hooks/useModalBackButton';
 import { BibleVerseModal } from './BibleVerseModal';
 import { BibleModal } from './BibleModal';
+import { openTrack, toggle, useAudioIndex, useCurrentTrackId, useIsPlaying } from '../audio/player';
+import { MiniPlayer } from './MiniPlayer';
+import { Headphones } from 'lucide-react';
 
 interface PulpitModalProps {
   isOpen: boolean;
@@ -141,6 +144,12 @@ export const PulpitModal: React.FC<PulpitModalProps> = ({
   const [bibleOpen, setBibleOpen] = useState(false);
   useEffect(() => { setPassageOpen(false); }, [isOpen, studyId]);
   const [verseRef, setVerseRef] = useState<string | null>(null);
+  // Audio del estudio: se puede escuchar desde acá sin salir del púlpito.
+  const audioIndex = useAudioIndex();
+  const studyAudios = (studyId ? audioIndex[studyId] : undefined) || [];
+  const audioPlaying = useIsPlaying();
+  const currentAudioId = useCurrentTrackId();
+  const currentAudioIsThisStudy = studyAudios.some((a) => a.id === currentAudioId);
 
   // Preaching Timer / Stopwatch
   const [timerSeconds, setTimerSeconds] = useState<number>(0);
@@ -712,6 +721,22 @@ export const PulpitModal: React.FC<PulpitModalProps> = ({
             )}
           </div>
 
+          {/* Audio del estudio: escuchar acá mismo, sin salir del púlpito */}
+          {studyAudios.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (currentAudioIsThisStudy) toggle();
+                else void openTrack(studyAudios[0]);
+              }}
+              title={currentAudioIsThisStudy && audioPlaying ? 'Pausar el audio del estudio' : 'Escuchar el audio del estudio'}
+              aria-label={currentAudioIsThisStudy && audioPlaying ? 'Pausar el audio del estudio' : 'Escuchar el audio del estudio'}
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 hover:text-white transition-colors cursor-pointer"
+            >
+              {currentAudioIsThisStudy && audioPlaying ? <Pause className="w-4 h-4 text-emerald-400" /> : <Headphones className="w-4 h-4" />}
+            </button>
+          )}
+
           {/* Pantalla completa: a mano, junto a la X */}
           <button
             type="button"
@@ -891,6 +916,9 @@ export const PulpitModal: React.FC<PulpitModalProps> = ({
         </>
         )}
       </div>
+
+      {/* Audio del estudio: barra fina en flujo, no tapa el texto ni el cronómetro */}
+      {currentAudioId && <MiniPlayer compact />}
 
       {/* Main Preaching Content */}
       <div
